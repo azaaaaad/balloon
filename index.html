@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pop Me!</title>
+    <style>
+        /* 1. The Sky Background */
+        body {
+            margin: 0;
+            overflow: hidden; /* Prevents scrolling */
+            background: linear-gradient(to bottom, #a1c4fd, #c2e9fb); /* Soft sky blue */
+            font-family: 'Georgia', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* 2. The Hidden Message */
+        .message-container {
+            position: absolute;
+            z-index: 10;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.5); /* Starts shrunk down */
+            transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none; /* So it doesn't block the balloon before popping */
+        }
+
+        .message-container.show {
+            opacity: 1;
+            transform: scale(1); /* Pops to full size */
+        }
+
+        h1 {
+            color: #d9534f;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 25px 45px;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            font-size: 26px;
+        }
+
+        /* 3. The Balloon and Animation */
+        .balloon-wrapper {
+            position: absolute;
+            bottom: -200px;
+            /* Floats from bottom to top over 8 seconds, looping infinitely */
+            animation: floatUp 8s linear infinite; 
+            cursor: pointer;
+            z-index: 5;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .balloon {
+            width: 100px;
+            height: 125px;
+            background-color: #ff7675; /* Soft pastel red/pink */
+            /* This weird border-radius is what gives it the classic balloon shape! */
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            box-shadow: inset -10px -10px 15px rgba(0,0,0,0.1);
+            position: relative;
+            animation: wobble 3s ease-in-out infinite;
+        }
+
+        /* The little rubber tie at the bottom of the balloon */
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-bottom: 12px solid #ff7675;
+        }
+
+        /* The String */
+        .string {
+            width: 2px;
+            height: 120px;
+            background: rgba(0,0,0,0.15);
+            position: absolute;
+            bottom: -120px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* Keyframes for floating and wobbling */
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0); }
+            100% { transform: translateY(-130vh) translateX(40px); }
+        }
+
+        @keyframes wobble {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        /* 4. The Popping Particles */
+        .particle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: #ff7675;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="message-container" id="secretMessage">
+        <h1>I am so incredibly proud of you. 💖</h1>
+    </div>
+
+    <div class="balloon-wrapper" id="targetBalloon">
+        <div class="balloon">
+            <div class="string"></div>
+        </div>
+    </div>
+
+    <script>
+        const balloonWrapper = document.getElementById('targetBalloon');
+        const message = document.getElementById('secretMessage');
+
+        // Listen for a mouse click or mobile screen tap
+        balloonWrapper.addEventListener('click', (e) => {
+            // Find exactly where the balloon is on the screen right now
+            const rect = balloonWrapper.getBoundingClientRect();
+            // Calculate the exact center of the balloon
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            // 1. Hide the balloon instantly
+            balloonWrapper.style.display = 'none';
+
+            // 2. Trigger the particle explosion at the balloon's coordinates
+            createPop(centerX, centerY);
+
+            // 3. Show your message with a tiny delay so the pop registers first
+            setTimeout(() => {
+                message.classList.add('show');
+            }, 150);
+        });
+
+        // The math to make the particles explode outward
+        function createPop(x, y) {
+            // Create 15 tiny circles
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                document.body.appendChild(particle);
+
+                // Send them in random circular directions
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = 40 + Math.random() * 60;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+
+                // Animate them fading out and shrinking
+                particle.animate([
+                    { transform: `translate(0, 0) scale(1)`, opacity: 1 },
+                    { transform: `translate(${tx}px, ${ty}px) scale(0)`, opacity: 0 }
+                ], {
+                    duration: 400 + Math.random() * 200,
+                    easing: 'ease-out',
+                    fill: 'forwards'
+                });
+
+                // Clean up the code by removing them after they vanish
+                setTimeout(() => particle.remove(), 600);
+            }
+        }
+    </script>
+
+</body>
+</html>
